@@ -1,0 +1,16 @@
+services:
+  lingua-hub:
+    build: .
+    container_name: lingua-hub
+    restart: unless-stopped
+    ports:
+      - "8086:8086"
+    env_file:
+      - .env
+    volumes:
+      - ./data:/app/data
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8086/v1/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
