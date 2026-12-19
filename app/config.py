@@ -8,6 +8,8 @@ from dotenv import load_dotenv
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env", override=False)
 
+APP_VERSION = os.getenv("APP_VERSION", "1.0.0").strip() or "1.0.0"
+
 HOST = os.getenv("HOST", "0.0.0.0").strip() or "0.0.0.0"
 PORT = int(os.getenv("PORT", "8086"))
 

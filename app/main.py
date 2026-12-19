@@ -46,7 +46,7 @@ async def lifespan(_app: FastAPI):
 
 app = FastAPI(
     title="Lingua-Hub Universal Translation Platform",
-    version="2.0.0-alpha",
+    version=config.APP_VERSION,
     description="Local-first + cloud-capable universal translation router, VRAM arbitrator, and document engine.",
     lifespan=lifespan,
 )
@@ -98,7 +98,7 @@ async def root() -> Response:
     legacy_index = config.LEGACY_STATIC_DIR / "index.html"
     if legacy_index.is_file():
         return FileResponse(legacy_index)
-    return JSONResponse({"service": "lingua-hub", "version": "2.0.0-alpha", "docs": "/docs", "health": "/v1/health"})
+    return JSONResponse({"service": "lingua-hub", "version": config.APP_VERSION, "docs": "/docs", "health": "/v1/health"})
 
 
 @app.get("/legacy", include_in_schema=False)

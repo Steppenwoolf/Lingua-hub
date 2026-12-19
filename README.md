@@ -188,6 +188,35 @@ Copy `.env.example` to `.env`. Most runtime settings, provider endpoints, and ro
 | `/v1/api-keys/*`, `/v1/provider-secrets/*` | Scoped `lh_*` API keys and masked `.env` provider secret updates |
 | `GET /v1/health`, `/v1/usage`, `DELETE /v1/cache` | Health check (`?probe=true`), daily usage telemetry, cache clearing |
 
+### Compatibility Examples
+
+**OpenAI SDK** (`GET /v1/models`, `POST /v1/chat/completions`):
+```python
+from openai import OpenAI
+
+client = OpenAI(base_url="http://localhost:8086/v1", api_key="lh_...")
+resp = client.chat.completions.create(
+    model="lingua/auto",
+    messages=[{"role": "user", "content": "Translate to English: Guten Morgen"}],
+)
+print(resp.choices[0].message.content)
+```
+
+**LibreTranslate** (`POST /translate`):
+```bash
+curl -X POST http://localhost:8086/translate \
+  -H "Content-Type: application/json" \
+  -d '{"q": "Guten Morgen", "source": "de", "target": "en", "api_key": "lh_..."}'
+```
+
+**DeepL-compatible** (`POST /v2/translate`):
+```bash
+curl -X POST http://localhost:8086/v2/translate \
+  -H "Authorization: DeepL-Auth-Key lh_..." \
+  -H "Content-Type: application/json" \
+  -d '{"text": ["Guten Morgen"], "source_lang": "DE", "target_lang": "EN"}'
+```
+
 ---
 
 ## Security

@@ -203,7 +203,7 @@ async def health(probe: bool = Query(default=False)) -> Response:
         {
             "status": "ok",
             "service": "lingua-hub",
-            "version": "2.0.0-alpha",
+            "version": config.APP_VERSION,
             "db": True,
             "auth_mode": config.AUTH_MODE,
             # Backward-compatible Node v1 / BookOrbit keys:
