@@ -1,0 +1,68 @@
+{
+  "dataset_id": "sample_de_en",
+  "version": "1.0.0",
+  "source_lang": "de",
+  "target_lang": "en",
+  "description": "Copyright-free sample German to English benchmark dataset (4 words + short synthetic passage).",
+  "words": [
+    {
+      "id": "w01",
+      "term": "Vertragsabschluss",
+      "tier": "B2",
+      "category": "compound_noun",
+      "expected": {
+        "lemma": "Vertragsabschluss",
+        "article": "der",
+        "plural_contains": "schlüsse"
+      },
+      "reason": "Compound noun with Fugen-s and umlaut plural (-schlüsse)."
+    },
+    {
+      "id": "w02",
+      "term": "sich erinnern an",
+      "tier": "B2",
+      "category": "reflexive_prepositional_verb",
+      "expected": {
+        "lemma": "sich erinnern",
+        "article": null,
+        "plural_contains": null
+      },
+      "reason": "Reflexive verb with fixed preposition an + accusative."
+    },
+    {
+      "id": "w03",
+      "term": "rechtskräftig",
+      "tier": "B2",
+      "category": "legal_adjective",
+      "expected": {
+        "lemma": "rechtskräftig",
+        "article": null,
+        "plural_contains": null
+      },
+      "reason": "Legal adjective meaning 'legally binding'."
+    },
+    {
+      "id": "w04",
+      "term": "Nachhaltigkeit",
+      "tier": "B2",
+      "category": "abstract_noun",
+      "expected": {
+        "lemma": "Nachhaltigkeit",
+        "article": "die",
+        "plural_contains": null
+      },
+      "reason": "Feminine suffix -keit noun with no standard plural."
+    }
+  ],
+  "passage": {
+    "id": "p01",
+    "title": "Synthetic Urban Transit Report",
+    "expected_paragraphs": 2,
+    "source_text": "Die Stadtverwaltung hat am Dienstag ein neues Konzept für den öffentlichen Nahverkehr vorgestellt. Nach Angaben des Sprechers solle der Ausbau der Straßenbahnlinien bis Ende des Jahrzehnts abgeschlossen sein.\n\nKritiker warnten jedoch davor, dass steigende Baukosten den Haushalt erheblich belasten könnten. Der Verkehrsverbund betonte, man werde alle Verträge vor dem Vertragsabschluss sorgfältig prüfen.",
+    "glossary": [
+      { "source": "Stadtverwaltung", "target": "city administration" },
+      { "source": "öffentlicher Nahverkehr", "target": "public transit" },
+      { "source": "Vertragsabschluss", "target": "contract signing" }
+    ]
+  }
+}

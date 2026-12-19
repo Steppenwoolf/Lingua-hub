@@ -1,0 +1,948 @@
+<!doctype html>
+<html lang="uk" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Студія перекладу — Translation Studio</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+  </head>
+  <body class="min-h-screen bg-zinc-950 text-zinc-100 antialiased">
+    <div class="mx-auto flex max-w-7xl flex-col gap-5 p-5">
+      <header class="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-800 pb-4">
+        <div>
+          <h1 class="text-xl font-semibold">Студія перекладу</h1>
+          <p class="text-xs text-zinc-400">3-прохідний переклад статей і книг · Глосарій · Білінгва EPUB</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <select id="profileSelect" title="Активна модель / профіль (за замовчуванням)" class="max-w-[300px] rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs text-zinc-200"></select>
+          <span id="rpdBadge" class="hidden rounded-xl border px-2.5 py-2 text-[11px] font-medium"></span>
+          <button id="btnOpenNew" class="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-medium text-white hover:bg-indigo-500">
+            + Новий проєкт
+          </button>
+        </div>
+      </header>
+
+      <div class="grid grid-cols-1 gap-5 lg:grid-cols-12">
+        <aside class="space-y-3 lg:sticky lg:top-4 lg:col-span-3 lg:self-start">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Проєкти</h2>
+          </div>
+          <input id="projectSearch" type="search" placeholder="Пошук проєкту..." class="w-full rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-xs text-zinc-200 placeholder-zinc-500 focus:border-indigo-500 focus:outline-none" />
+          <div id="projectList" class="max-h-[calc(100vh-13rem)] space-y-2 overflow-y-auto overscroll-contain pr-1"></div>
+        </aside>
+
+        <main class="space-y-4 lg:col-span-9">
+          <div id="emptyState" class="rounded-2xl border border-zinc-800 bg-zinc-900/50 p-10 text-center text-sm text-zinc-400">
+            Оберіть проєкт зліва або створіть новий (EPUB, PDF, URL чи текст).
+          </div>
+
+          <div id="projectView" class="hidden space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-zinc-800 bg-zinc-900 p-4">
+              <div>
+                <h2 id="viewTitle" class="text-base font-semibold"></h2>
+                <p id="viewMeta" class="text-xs text-zinc-400"></p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 text-xs">
+                <button id="btnPass1" class="rounded-lg border border-zinc-700 px-3 py-1.5 hover:bg-zinc-800">Pass 1: Глосарій</button>
+                <button id="btnStart" class="rounded-lg bg-emerald-600 px-3 py-1.5 font-medium text-white hover:bg-emerald-500">▶ Старт</button>
+                <button id="btnPass3All" title="Запустити або продовжити редактуру Pass 3 для всіх готових чанків" class="rounded-lg border border-indigo-500/50 px-3 py-1.5 text-indigo-300 hover:bg-zinc-800">✨ Pass 3 (всі)</button>
+                <button id="btnPause" class="rounded-lg border border-amber-600/60 px-3 py-1.5 text-amber-400 hover:bg-zinc-800">⏸ Пауза</button>
+                <button id="btnRetryErrors" class="hidden rounded-lg border border-rose-600/60 px-3 py-1.5 text-rose-300 hover:bg-zinc-800">↻ Повторити помилкові</button>
+                <a id="expEpub" class="rounded-lg border border-zinc-700 px-2.5 py-1.5 hover:bg-zinc-800">EPUB</a>
+                <a id="expBiEpub" class="rounded-lg border border-zinc-700 px-2.5 py-1.5 hover:bg-zinc-800">Білінгва EPUB</a>
+                <a id="expHtml" class="rounded-lg border border-zinc-700 px-2.5 py-1.5 hover:bg-zinc-800">HTML</a>
+                <a id="expBiHtml" class="rounded-lg border border-zinc-700 px-2.5 py-1.5 hover:bg-zinc-800">Білінгва HTML</a>
+                <a id="expMd" class="rounded-lg border border-zinc-700 px-2.5 py-1.5 hover:bg-zinc-800">MD</a>
+              </div>
+            </div>
+
+            <div id="processBanner" class="hidden flex items-center gap-2 rounded-xl border border-indigo-500/30 bg-indigo-950/40 px-3 py-2 text-xs text-indigo-200">
+              <span id="processSpinner" class="inline-block h-3 w-3 animate-spin rounded-full border-2 border-indigo-400 border-t-transparent"></span>
+              <span id="processText"></span>
+            </div>
+
+            <div class="flex items-center justify-between border-b border-zinc-800 pb-2 text-xs">
+              <div class="flex gap-2">
+                <button id="tabEditor" class="rounded-lg bg-zinc-800 px-3 py-1.5 font-medium">Редактор (Side-by-Side)</button>
+                <button id="tabChapters" class="rounded-lg px-3 py-1.5 text-zinc-400 hover:text-white">Глави</button>
+                <button id="tabGlossary" class="rounded-lg px-3 py-1.5 text-zinc-400 hover:text-white">Глосарій</button>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <select id="chapterSelect" class="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-1.5 text-xs"></select>
+                <button id="btnDeleteCurrentChapter" title="Видалити поточну главу / статтю" class="rounded-lg border border-zinc-700 px-2.5 py-1.5 text-xs text-zinc-400 hover:border-rose-500/60 hover:text-rose-400">🗑</button>
+              </div>
+            </div>
+
+            <details id="chapterSummaryBox" class="hidden rounded-xl border border-zinc-800 bg-zinc-900/70 px-3 py-2 text-xs text-zinc-300">
+              <summary class="cursor-pointer font-medium text-zinc-400 hover:text-zinc-200">Резюме глави</summary>
+              <p id="chapterSummaryText" class="mt-1.5 leading-relaxed text-zinc-300"></p>
+            </details>
+
+            <div id="chunkList" class="space-y-3"></div>
+            <div id="chaptersPanel" class="hidden space-y-3 rounded-2xl border border-zinc-800 bg-zinc-900 p-4"></div>
+            <div id="glossaryPanel" class="hidden space-y-3 rounded-2xl border border-zinc-800 bg-zinc-900 p-4"></div>
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <!-- New Project Modal -->
+    <div id="newModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 p-4">
+      <form id="newForm" class="w-full max-w-lg space-y-4 rounded-2xl border border-zinc-800 bg-zinc-900 p-6 shadow-2xl">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-semibold">Новий проєкт перекладу</h3>
+          <button type="button" id="btnCloseNew" class="text-zinc-400 hover:text-white">✕</button>
+        </div>
+        <input name="title" placeholder="Назва (необов'язково для EPUB/URL)" class="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs" />
+        <div class="grid grid-cols-3 gap-2">
+          <input name="source_lang" value="de" placeholder="З (de)" class="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs" />
+          <input name="target_lang" value="uk" placeholder="На (uk)" class="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs" />
+          <select name="genre" class="rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-2 text-xs">
+            <option value="nonfiction">Нон-фікшн</option>
+            <option value="journalism">Публіцистика</option>
+            <option value="fiction">Художня</option>
+            <option value="technical">Технічна</option>
+          </select>
+        </div>
+        <select name="model_profile" id="newProfileSelect" class="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs"></select>
+        <textarea name="style_prompt" rows="2" placeholder="Стиль перекладу (необов'язково, напр.: художній, зберегти іронію, на «ви»)..." class="w-full rounded-lg border border-zinc-700 bg-zinc-950 p-2.5 text-xs"></textarea>
+        <input name="url" placeholder="URL статті (https://...)" class="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs" />
+        <input type="file" name="file" accept=".epub,.pdf,.txt,.md" class="block w-full text-xs text-zinc-400" />
+        <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <select name="pdf_mode" class="rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 py-2 text-xs">
+            <option value="auto">PDF: Автовизначення</option>
+            <option value="magazine_book">PDF: Журнал / Книга-журнал</option>
+            <option value="magazine_multi">PDF: Мультистатейний журнал</option>
+            <option value="standard">PDF: Звичайний документ</option>
+          </select>
+          <input name="page_range" placeholder="Діапазон сторінок PDF (напр. 10-13 або 1,10-13)" class="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs" />
+        </div>
+        <textarea name="raw_text" rows="5" placeholder="Або вставте текст / Markdown..." class="w-full rounded-lg border border-zinc-700 bg-zinc-950 p-3 text-xs"></textarea>
+        <div id="formProgress" class="hidden flex items-center gap-2 rounded-lg border border-indigo-500/30 bg-indigo-950/40 px-3 py-2 text-xs text-indigo-200">
+          <span class="inline-block h-3 w-3 animate-spin rounded-full border-2 border-indigo-400 border-t-transparent"></span>
+          <span id="formProgressText">Завантаження...</span>
+        </div>
+        <div id="formError" class="hidden rounded-lg bg-red-950/60 p-2 text-xs text-red-300"></div>
+        <div class="flex justify-end gap-2">
+          <button id="newSubmitBtn" type="submit" class="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-medium text-white hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50">
+            Створити та нарізати
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <script>
+      const projectList = document.getElementById('projectList')
+      const emptyState = document.getElementById('emptyState')
+      const projectView = document.getElementById('projectView')
+      const viewTitle = document.getElementById('viewTitle')
+      const viewMeta = document.getElementById('viewMeta')
+      const chapterSelect = document.getElementById('chapterSelect')
+      const chunkList = document.getElementById('chunkList')
+      const chaptersPanel = document.getElementById('chaptersPanel')
+      const glossaryPanel = document.getElementById('glossaryPanel')
+      const chapterSummaryBox = document.getElementById('chapterSummaryBox')
+      const chapterSummaryText = document.getElementById('chapterSummaryText')
+      const newModal = document.getElementById('newModal')
+      const newForm = document.getElementById('newForm')
+      const formError = document.getElementById('formError')
+
+      const profileSelect = document.getElementById('profileSelect')
+      const newProfileSelect = document.getElementById('newProfileSelect')
+      const rpdBadge = document.getElementById('rpdBadge')
+      let currentProjectId = null
+      let currentProject = null
+      let currentChapters = []
+      let eventSource = null
+      let profilesCache = []
+      let usageCache = {}
+      let limitsCache = {}
+      let usageDatePT = ''
+
+      function showStatus(msg, busy = false) {
+        const banner = document.getElementById('processBanner')
+        const spinner = document.getElementById('processSpinner')
+        const procText = document.getElementById('processText')
+        if (!banner) return
+        banner.classList.remove('hidden')
+        spinner.classList.toggle('hidden', !busy)
+        procText.textContent = msg
+      }
+
+      function renderRpdBadge() {
+        const prof = profilesCache.find(p => p.id === profileSelect.value)
+        if (!prof || prof.provider !== 'gemini' || !prof.model) {
+          rpdBadge.classList.add('hidden')
+          return
+        }
+        const u = usageCache[prof.model] || { requests: 0, tokens_in: 0, tokens_out: 0 }
+        const lim = (limitsCache[prof.model] && limitsCache[prof.model].rpd) || u.rpd_limit || 0
+        const used = u.requests || 0
+        let estHint = ''
+        if (currentProject && Array.isArray(currentChapters) && currentChapters.length) {
+          const enCh = currentChapters.filter(c => c.enabled)
+          const pendingCk = enCh.reduce((s, c) => s + Math.max(0, (c.chunk_count || 0) - (c.done_count || 0)), 0)
+          if (pendingCk > 0) estHint = ` · Оцінка залишку проєкту: ~${pendingCk} зап. (${prof.model})`
+        }
+        rpdBadge.textContent = lim ? `☁️ ${used}/${lim} RPD` : `☁️ ${used} RPD`
+        rpdBadge.title = `Запитів за добу (скидання 00:00 PT, ${usageDatePT || 'сьогодні'}) · Токени: ${(u.tokens_in || 0).toLocaleString()} in / ${(u.tokens_out || 0).toLocaleString()} out${estHint}`
+        rpdBadge.className = 'rounded-lg border px-2 py-1 text-[11px] font-medium ' + (
+          lim && used >= lim
+            ? 'border-rose-500/50 bg-rose-950/50 text-rose-300'
+            : lim && used >= Math.floor(lim * 0.8)
+              ? 'border-amber-500/50 bg-amber-950/50 text-amber-300'
+              : 'border-zinc-700 bg-zinc-950 text-zinc-300'
+        )
+      }
+
+      async function loadUsage() {
+        try {
+          const res = await fetch('/api/usage')
+          const data = await res.json()
+          usageCache = data.items || {}
+          limitsCache = data.limits || {}
+          usageDatePT = data.date_pt || ''
+          renderRpdBadge()
+        } catch {}
+      }
+
+      async function loadProfiles() {
+        const res = await fetch('/api/profiles')
+        const data = await res.json()
+        profilesCache = data.items || []
+        const opts = profilesCache.map(p => `<option value="${esc(p.id)}">${esc(p.label)}</option>`).join('')
+        profileSelect.innerHTML = opts
+        newProfileSelect.innerHTML = opts
+        if (data.default_profile) {
+          newProfileSelect.value = data.default_profile
+          if (!currentProjectId) profileSelect.value = data.default_profile
+        }
+        renderRpdBadge()
+      }
+      loadProfiles()
+      loadUsage()
+
+      profileSelect.onchange = async () => {
+        renderRpdBadge()
+        newProfileSelect.value = profileSelect.value
+        await fetch('/api/settings/default-profile', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ model_profile: profileSelect.value }),
+        }).catch(() => {})
+        if (!currentProjectId) return
+        await fetch(`/api/projects/${currentProjectId}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ model_profile: profileSelect.value }),
+        })
+      }
+
+      function esc(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;')
+      }
+
+      document.getElementById('btnOpenNew').onclick = () => {
+        formError.classList.add('hidden')
+        newModal.classList.remove('hidden')
+        newModal.classList.add('flex')
+      }
+      document.getElementById('btnCloseNew').onclick = () => {
+        newModal.classList.add('hidden')
+        newModal.classList.remove('flex')
+      }
+      function setActiveTab(tab) {
+        chunkList.classList.toggle('hidden', tab !== 'editor')
+        chaptersPanel.classList.toggle('hidden', tab !== 'chapters')
+        glossaryPanel.classList.toggle('hidden', tab !== 'glossary')
+        if (tab !== 'editor') chapterSummaryBox.classList.add('hidden')
+        else renderChapterSummary()
+        document.getElementById('tabEditor').className = tab === 'editor' ? 'rounded-lg bg-zinc-800 px-3 py-1.5 font-medium' : 'rounded-lg px-3 py-1.5 text-zinc-400 hover:text-white'
+        document.getElementById('tabChapters').className = tab === 'chapters' ? 'rounded-lg bg-zinc-800 px-3 py-1.5 font-medium' : 'rounded-lg px-3 py-1.5 text-zinc-400 hover:text-white'
+        document.getElementById('tabGlossary').className = tab === 'glossary' ? 'rounded-lg bg-zinc-800 px-3 py-1.5 font-medium' : 'rounded-lg px-3 py-1.5 text-zinc-400 hover:text-white'
+      }
+      document.getElementById('tabEditor').onclick = () => setActiveTab('editor')
+      document.getElementById('tabChapters').onclick = () => {
+        setActiveTab('chapters')
+        renderChaptersPanel()
+      }
+      document.getElementById('tabGlossary').onclick = () => {
+        setActiveTab('glossary')
+        if (currentProjectId) loadGlossary(currentProjectId)
+      }
+
+      const projectSearch = document.getElementById('projectSearch')
+      let allProjectsCache = []
+
+      function renderProjectList() {
+        const q = (projectSearch?.value || '').trim().toLowerCase()
+        const filtered = q ? allProjectsCache.filter(p => (p.title || '').toLowerCase().includes(q)) : allProjectsCache
+        projectList.innerHTML = ''
+        for (const p of filtered) {
+          const el = document.createElement('div')
+          el.className = 'cursor-pointer rounded-xl border border-zinc-800 bg-zinc-900 p-3 hover:border-indigo-500/60'
+          el.dataset.projectId = String(p.id)
+          el.innerHTML = `
+            <div class="flex items-start justify-between gap-2">
+              <span title="${esc(p.title)}" class="line-clamp-2 break-words text-sm font-medium leading-snug">${esc(p.title)}</span>
+              <div class="flex shrink-0 items-center gap-1.5">
+                <span class="rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] uppercase">${esc(p.status)}</span>
+                <button data-action="delete-project" data-project-id="${p.id}" title="Видалити проєкт" class="rounded px-1 text-xs text-zinc-500 hover:bg-zinc-800 hover:text-red-400">✕</button>
+              </div>
+            </div>
+            <div class="mt-1 text-[11px] text-zinc-400">${esc(p.source_lang)} → ${esc(p.target_lang)} · ${p.chapter_count} гл. · ${p.chunk_count} чанків · ${((p.total_chars || 0) / 1000).toFixed(1)}k симв.</div>
+          `
+          const delBtn = el.querySelector('[data-action="delete-project"]')
+          if (delBtn) {
+            delBtn.addEventListener('click', (ev) => {
+              ev.stopPropagation()
+              deleteProject(p.id, p.title)
+            })
+          }
+          el.onclick = () => openProject(p.id)
+          projectList.appendChild(el)
+        }
+      }
+
+      async function loadProjects() {
+        const res = await fetch('/api/projects')
+        const data = await res.json()
+        allProjectsCache = data.items || []
+        renderProjectList()
+      }
+      if (projectSearch) projectSearch.oninput = renderProjectList
+
+      async function deleteProject(id, title) {
+        if (!confirm(`Видалити проєкт «${title}»?`)) return
+        await fetch(`/api/projects/${id}`, { method: 'DELETE' })
+        if (currentProjectId === id) {
+          currentProjectId = null
+          currentProject = null
+          if (eventSource) { eventSource.close(); eventSource = null }
+          projectView.classList.add('hidden')
+          emptyState.classList.remove('hidden')
+          if (location.hash === `#project=${id}`) history.replaceState(null, '', '#')
+        }
+        await loadProjects()
+      }
+
+      async function refreshSingleChunk(chunkId) {
+        if (!currentProjectId || !chapterSelect.value) return
+        const card = document.getElementById(`card_${chunkId}`)
+        const ta = document.getElementById(`ck_${chunkId}`)
+        const srcTa = document.getElementById(`src_${chunkId}`)
+        if (!card || document.activeElement === ta || document.activeElement === srcTa || ta?.dataset.dirty === '1') {
+          return
+        }
+        const res = await fetch(`/api/projects/${currentProjectId}/chunks?chapter_id=${chapterSelect.value}`)
+        if (!res.ok) return
+        const data = await res.json()
+        const ck = (data.items || []).find(item => item.id === chunkId)
+        if (!ck) return
+        card.outerHTML = renderChunkCard(ck)
+        const newCard = document.getElementById(`card_${chunkId}`)
+        if (newCard) newCard.querySelectorAll('textarea').forEach(autoResize)
+      }
+
+      async function openProject(id) {
+        currentProjectId = id
+        if (location.hash !== `#project=${id}`) history.replaceState(null, '', `#project=${id}`)
+        if (eventSource) eventSource.close()
+        eventSource = new EventSource(`/api/projects/${id}/events`)
+
+        eventSource.onmessage = (e) => {
+          try {
+            const ev = JSON.parse(e.data)
+            if (ev.type === 'project_status') {
+              const st = ev.status || ''
+              if (currentProject) {
+                currentProject.status = st
+                viewMeta.textContent = `${currentProject.source_lang} → ${currentProject.target_lang} · ${currentProject.genre} · статус: ${st}`
+              }
+              const retryBtn = document.getElementById('btnRetryErrors')
+              if (retryBtn) retryBtn.classList.toggle('hidden', st !== 'completed_with_errors' && st !== 'error')
+              if (st === 'running') showStatus('⏳ Виконується переклад та редактура (Pass 2/3)...', true)
+              else if (st === 'completed') showStatus('✓ Переклад завершено', false)
+              else if (st === 'completed_with_errors') showStatus(`⚠ Завершено з помилками: ${ev.detail || ''}`, false)
+              else if (st === 'paused') showStatus('⏸ Переклад на паузі', false)
+              else if (st === 'waiting_for_gpu') showStatus('⏳ Очікування GPU / LM Studio (авто-перевірка кожні 45с)...', true)
+              else if (st === 'pass1_started') showStatus('⏳ Pass 1: витяг термінів глосарію...', true)
+              else if (st === 'pass1_done') {
+                const bp1 = document.getElementById('btnPass1')
+                if (bp1) { bp1.disabled = false; bp1.classList.remove('opacity-50', 'cursor-wait') }
+                showStatus(`✓ Pass 1 завершено: термінів — ${ev.added ?? 0}`, false)
+                loadGlossary(id)
+                loadUsage()
+              } else if (st === 'pass1_error') {
+                const bp1 = document.getElementById('btnPass1')
+                if (bp1) { bp1.disabled = false; bp1.classList.remove('opacity-50', 'cursor-wait') }
+                showStatus(`✕ Pass 1 помилка: ${ev.detail || 'невідома'}`, false)
+                loadUsage()
+              } else if (st === 'error') showStatus(`✕ Помилка: ${ev.detail || 'невідома'}`, false)
+            } else if (ev.type === 'pass1_progress') {
+              showStatus(`⏳ Pass 1: пакет ${ev.batch || 1}/${ev.total_batches || 1} (термінів: ${ev.added ?? 0})...`, true)
+            } else if (ev.type === 'chapter_updated') {
+              const ch = currentChapters.find(c => c.id === ev.chapter_id)
+              if (ch) {
+                if (ev.title_trans !== undefined) ch.title_trans = ev.title_trans
+                if (ev.summary !== undefined) ch.summary = ev.summary
+                renderChapterSelect()
+                renderChapterSummary()
+                if (!chaptersPanel.classList.contains('hidden')) renderChaptersPanel()
+              }
+            } else if (ev.type === 'chunk_updated') {
+              const phaseLbl = ev.phase === 'pass3' ? 'Pass 3 (редактура)' : 'Pass 2'
+              const prog = ev.total ? ` ${ev.done ?? 0}/${ev.total}` : ''
+              const eta = ev.eta_sec ? ` · ${formatEta(ev.eta_sec)} залишилось` : ''
+              const errTxt = ev.error_count ? ` · помилок: ${ev.error_count}` : ''
+              const icon = ev.status === 'error' ? '⚠' : '⏳'
+              showStatus(`${icon} ${phaseLbl}:${prog}${eta}${errTxt} (чанк #${ev.chunk_id || ''})`, ev.status !== 'error')
+              if (ev.chunk_id) refreshSingleChunk(ev.chunk_id)
+            }
+          } catch {}
+          loadProjects()
+          loadUsage()
+        }
+
+        function formatEta(sec) {
+          if (sec == null || sec <= 0) return ''
+          if (sec < 60) return `~${sec} с`
+          if (sec < 3600) return `~${Math.max(1, Math.round(sec / 60))} хв`
+          const h = Math.floor(sec / 3600)
+          const m = Math.round((sec % 3600) / 60)
+          return `~${h} г ${m} хв`
+        }
+
+        const res = await fetch(`/api/projects/${id}`)
+        if (!res.ok) return
+        const data = await res.json()
+        currentProject = data.project
+        emptyState.classList.add('hidden')
+        projectView.classList.remove('hidden')
+        viewTitle.textContent = data.project.title
+        viewMeta.textContent = `${data.project.source_lang} → ${data.project.target_lang} · ${data.project.genre} · статус: ${data.project.status}`
+        if (data.project.warning_message) {
+          showStatus(`⚠ ${data.project.warning_message}`, false)
+        } else if (data.project.status === 'running') {
+          const enCh = (data.chapters || []).filter(c => c.enabled)
+          const totCk = enCh.reduce((s, c) => s + (c.chunk_count || 0), 0)
+          const doneCk = enCh.reduce((s, c) => s + (c.done_count || 0), 0)
+          showStatus(totCk ? `⏳ Виконується переклад: ${doneCk}/${totCk} чанків...` : '⏳ Виконується переклад та редактура...', true)
+        } else {
+          document.getElementById('processBanner').classList.add('hidden')
+        }
+        const btnRetryErrors = document.getElementById('btnRetryErrors')
+        btnRetryErrors.classList.toggle('hidden', data.project.status !== 'completed_with_errors' && data.project.status !== 'error')
+        btnRetryErrors.onclick = async () => {
+          const r = await fetch(`/api/projects/${id}/retry-errors`, { method: 'POST' })
+          const d = await r.json().catch(() => ({}))
+          if (d.retried > 0) showStatus(`⏳ Повторний запуск для ${d.retried} чанк(ів)...`, true)
+        }
+        if (data.project.model_profile) profileSelect.value = data.project.model_profile
+        renderRpdBadge()
+        document.getElementById('expEpub').href = `/api/projects/${id}/export?format=epub`
+        document.getElementById('expBiEpub').href = `/api/projects/${id}/export?format=bilingual_epub`
+        document.getElementById('expHtml').href = `/api/projects/${id}/export?format=html`
+        document.getElementById('expBiHtml').href = `/api/projects/${id}/export?format=bilingual_html`
+        document.getElementById('expMd').href = `/api/projects/${id}/export?format=md`
+
+        const btnPass1 = document.getElementById('btnPass1')
+        btnPass1.disabled = false
+        btnPass1.classList.remove('opacity-50', 'cursor-wait')
+        btnPass1.onclick = async () => {
+          btnPass1.disabled = true
+          btnPass1.classList.add('opacity-50', 'cursor-wait')
+          showStatus('⏳ Pass 1 запущено у фоні...', true)
+          try {
+            const r = await fetch(`/api/projects/${id}/pass1`, { method: 'POST' })
+            const d = await r.json().catch(() => ({}))
+            if (r.status === 202) {
+              if (d.already_running) showStatus('⏳ Pass 1 вже виконується у фоні...', true)
+              return
+            }
+            btnPass1.disabled = false
+            btnPass1.classList.remove('opacity-50', 'cursor-wait')
+            if (!r.ok) {
+              showStatus(`✕ Pass 1 помилка: ${d.detail || r.status}`, false)
+            } else {
+              showStatus(`✓ Pass 1 завершено: оброблено термінів — ${d.added ?? 0}`, false)
+              await loadGlossary(id)
+            }
+          } catch (err) {
+            btnPass1.disabled = false
+            btnPass1.classList.remove('opacity-50', 'cursor-wait')
+            showStatus(`✕ Pass 1 помилка: ${String(err)}`, false)
+          } finally {
+            loadUsage()
+          }
+        }
+        document.getElementById('btnStart').onclick = () => fetch(`/api/projects/${id}/start`, { method: 'POST' })
+        document.getElementById('btnPass3All').onclick = () => fetch(`/api/projects/${id}/start?force_full_pass3=true`, { method: 'POST' })
+        document.getElementById('btnPause').onclick = () => fetch(`/api/projects/${id}/pause`, { method: 'POST' })
+
+        currentChapters = data.chapters || []
+        renderChapterSelect()
+        chapterSelect.onchange = () => {
+          renderChapterSummary()
+          loadChunks(id, chapterSelect.value)
+        }
+        document.getElementById('btnDeleteCurrentChapter').onclick = () => {
+          if (chapterSelect.value) deleteChapter(Number(chapterSelect.value))
+        }
+        if (currentChapters.length > 0) {
+          renderChapterSummary()
+          await loadChunks(id, currentChapters[0].id)
+        }
+      }
+
+      function renderChapterSelect() {
+        const prev = chapterSelect.value
+        chapterSelect.innerHTML = currentChapters.map(c => {
+          const prefix = c.enabled === 0 ? '[вимк.] ' : ''
+          const label = c.title_trans ? `${c.title_trans} (${c.title_orig})` : c.title_orig
+          return `<option value="${c.id}">${esc(prefix + label)}</option>`
+        }).join('')
+        if (prev && currentChapters.some(c => String(c.id) === String(prev))) {
+          chapterSelect.value = prev
+        }
+      }
+
+      function renderChapterSummary() {
+        const ch = currentChapters.find(c => String(c.id) === String(chapterSelect.value))
+        if (ch && ch.summary && !chunkList.classList.contains('hidden')) {
+          chapterSummaryText.textContent = ch.summary
+          chapterSummaryBox.classList.remove('hidden')
+        } else {
+          chapterSummaryBox.classList.add('hidden')
+        }
+      }
+
+      function renderChaptersPanel() {
+        if (!currentProjectId) return
+        const hdr = `
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800 pb-3 text-xs">
+            <span class="text-zinc-400">Усього глав: ${currentChapters.length}</span>
+            <div class="flex items-center gap-2">
+              <button id="btnEnableAllCh" class="rounded border border-zinc-700 px-2.5 py-1 hover:bg-zinc-800">Увімкнути всі</button>
+              <button id="btnDisableFrontmatter" class="rounded border border-amber-700/60 px-2.5 py-1 text-amber-300 hover:bg-zinc-800">Вимкнути службові</button>
+            </div>
+          </div>
+        `
+        const rows = currentChapters.map(ch => {
+          let isFm = false
+          try { isFm = Boolean((ch.meta_json ? JSON.parse(ch.meta_json) : {}).is_frontmatter) } catch {}
+          const fmBadge = isFm ? '<span class="rounded bg-amber-950/60 border border-amber-700/40 px-1.5 py-0.5 text-[10px] text-amber-300">Службова</span>' : ''
+          return `
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800 py-2 text-xs">
+              <div class="flex flex-1 flex-wrap items-center gap-2 min-w-[240px]">
+                <input type="checkbox" data-ch-toggle="${ch.id}" ${ch.enabled !== 0 ? 'checked' : ''} />
+                <button data-ch-open="${ch.id}" class="text-left font-medium text-zinc-200 hover:text-indigo-400 hover:underline">${esc(ch.title_orig)}</button>
+                ${fmBadge}
+                <span class="text-[11px] text-zinc-500">${ch.done_count ?? 0}/${ch.chunk_count ?? 0} чанків · ${((ch.char_count || 0) / 1000).toFixed(1)}k симв.</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <input id="cht_${ch.id}" value="${esc(ch.title_trans || '')}" placeholder="Переклад назви..." class="w-52 rounded border border-zinc-700 bg-zinc-950 px-2 py-1 text-xs text-zinc-100" />
+                <button data-ch-save="${ch.id}" class="text-indigo-400 hover:underline">Зберегти</button>
+                <button data-ch-del="${ch.id}" title="Видалити статтю / главу" class="rounded px-1.5 py-0.5 text-zinc-500 hover:bg-zinc-800 hover:text-rose-400">✕</button>
+              </div>
+            </div>
+          `
+        }).join('')
+        chaptersPanel.innerHTML = hdr + (rows || '<p class="text-xs text-zinc-400">Немає глав.</p>')
+
+        document.getElementById('btnEnableAllCh')?.addEventListener('click', async () => {
+          await fetch(`/api/projects/${currentProjectId}/chapters/bulk-enable`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ enabled: true }),
+          })
+          await openProject(currentProjectId)
+          setActiveTab('chapters')
+          renderChaptersPanel()
+        })
+        document.getElementById('btnDisableFrontmatter')?.addEventListener('click', async () => {
+          await fetch(`/api/projects/${currentProjectId}/chapters/bulk-enable`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ disable_frontmatter: true }),
+          })
+          await openProject(currentProjectId)
+          setActiveTab('chapters')
+          renderChaptersPanel()
+        })
+        chaptersPanel.querySelectorAll('[data-ch-toggle]').forEach(cb => {
+          cb.onchange = async () => {
+            const cid = Number(cb.dataset.chToggle)
+            await fetch(`/api/chapters/${cid}`, {
+              method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ enabled: cb.checked }),
+            })
+            const ch = currentChapters.find(x => x.id === cid)
+            if (ch) ch.enabled = cb.checked ? 1 : 0
+            renderChapterSelect()
+          }
+        })
+        chaptersPanel.querySelectorAll('[data-ch-save]').forEach(btn => {
+          btn.onclick = async () => {
+            const cid = Number(btn.dataset.chSave)
+            const val = document.getElementById(`cht_${cid}`).value
+            await fetch(`/api/chapters/${cid}`, {
+              method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title_trans: val }),
+            })
+            const ch = currentChapters.find(x => x.id === cid)
+            if (ch) ch.title_trans = val
+            renderChapterSelect()
+          }
+        })
+        chaptersPanel.querySelectorAll('[data-ch-open]').forEach(btn => {
+          btn.onclick = async () => {
+            const cid = btn.dataset.chOpen
+            chapterSelect.value = cid
+            setActiveTab('editor')
+            renderChapterSummary()
+            await loadChunks(currentProjectId, cid)
+          }
+        })
+        chaptersPanel.querySelectorAll('[data-ch-del]').forEach(btn => {
+          btn.onclick = () => deleteChapter(Number(btn.dataset.chDel))
+        })
+      }
+
+      function renderChunkCard(ck) {
+        let role = 'body'
+        let family = 'sans'
+        let isBold = false
+        let isItalic = false
+        let images = []
+        try {
+          const meta = ck.structure_meta_json ? JSON.parse(ck.structure_meta_json) : null
+          const tags = meta?.block_tags || []
+          if (meta?.font_role) role = meta.font_role
+          else if (tags.includes('h1')) role = 'h1_title'
+          else if (tags.some(t => /^h[2-3]$/.test(t))) role = 'title'
+          if (meta?.font_family) family = meta.font_family
+          isBold = Boolean(meta?.font_bold)
+          isItalic = Boolean(meta?.font_italic)
+          if (Array.isArray(meta?.images)) {
+            images = meta.images.filter(im => im && typeof im.href === 'string' && /^[a-zA-Z0-9_.-]+\.(jpg|jpeg|png|webp)$/i.test(im.href))
+          }
+        } catch {}
+        const roleStyles = {
+          h1_title:       { px: 24, cls: 'font-bold leading-snug tracking-tight text-zinc-100' },
+          title:          { px: 20, cls: 'font-bold leading-snug tracking-tight text-zinc-100' },
+          kicker:         { px: 11, cls: 'uppercase tracking-wider font-semibold text-indigo-400' },
+          lead:           { px: 17, cls: 'font-semibold leading-relaxed text-zinc-100' },
+          subheading:     { px: 16, cls: 'font-semibold leading-snug text-zinc-200' },
+          body:           { px: 15, cls: 'font-normal leading-relaxed text-zinc-200' },
+          pullquote:      { px: 17, cls: 'italic border-l-2 border-indigo-400/60 pl-3 text-zinc-100 leading-relaxed' },
+          sidebar_title:  { px: 15, cls: 'font-bold uppercase tracking-wide text-amber-300 leading-snug' },
+          sidebar_body:   { px: 14, cls: 'bg-zinc-950/60 p-2 rounded border border-zinc-800/80 text-zinc-200 leading-relaxed' },
+          diagram_legend: { px: 13, cls: 'font-mono text-emerald-300/90 leading-snug' },
+          byline:         { px: 12.5, cls: 'text-zinc-400 font-medium leading-snug' },
+          caption:        { px: 12.5, cls: 'italic leading-snug text-zinc-400' },
+        }
+        const st = roleStyles[role] || roleStyles.body
+        const fontCls = family === 'serif' ? 'font-serif' : 'font-sans'
+        const extraWeight = isBold && !st.cls.includes('font-bold') && !st.cls.includes('font-semibold') ? 'font-semibold' : ''
+        const extraItalic = isItalic ? 'italic' : ''
+        const inlineStyle = `style="font-size: ${st.px}px;"`
+        const textStyle = `${fontCls} ${st.cls} ${extraWeight} ${extraItalic}`.trim()
+        let qaHtml = ''
+        try {
+          const flags = ck.qa_flags_json ? JSON.parse(ck.qa_flags_json) : []
+          if (Array.isArray(flags) && flags.length) {
+            qaHtml = flags.map(f => `<span class="rounded bg-amber-950/60 px-1.5 py-0.5 text-[10px] text-amber-300 border border-amber-700/40">${esc(f)}</span>`).join(' ')
+          }
+        } catch {}
+        const errHtml = ck.error_message ? `<div class="mt-1 rounded bg-rose-950/50 border border-rose-700/40 px-2 py-1 text-[11px] text-rose-300">${esc(ck.error_message)}</div>` : ''
+        const noteHtml = ck.editor_note ? `<span class="text-[10px] text-zinc-500" title="${esc(ck.editor_note)}">· ${esc(ck.editor_note)}</span>` : ''
+        const imgHtml = images.length && currentProjectId ? `
+          <div class="md:col-span-2 flex flex-wrap gap-3 border-t border-zinc-800/80 pt-3">
+            ${images.map(img => `
+              <figure class="max-w-xs space-y-1">
+                <img src="/api/projects/${currentProjectId}/assets/${encodeURIComponent(img.href)}" loading="lazy" class="max-h-48 rounded-lg border border-zinc-800 object-contain bg-zinc-950" />
+                <figcaption class="text-[11px] text-zinc-400">${esc(img.caption || img.kind || img.href)}</figcaption>
+              </figure>
+            `).join('')}
+          </div>
+        ` : ''
+        return `
+          <div id="card_${ck.id}" class="grid grid-cols-1 gap-3 rounded-xl border border-zinc-800 bg-zinc-900 p-4 md:grid-cols-2">
+            <div class="space-y-1">
+              <div class="flex items-center justify-between gap-2 text-[11px] text-zinc-500">
+                <span>Оригінал #${ck.idx + 1} · ${ck.source_text.length} симв.</span>
+                <button onclick="deleteChunk(${ck.id}, this)" title="Видалити цей чанк" class="rounded px-1 text-zinc-500 hover:bg-zinc-800 hover:text-rose-400">✕ Видалити</button>
+              </div>
+              <textarea id="src_${ck.id}" rows="1" ${inlineStyle} oninput="this.dataset.dirty='1'; autoResize(this)" class="w-full resize-none overflow-hidden bg-transparent p-0 ${textStyle} leading-relaxed text-zinc-300 focus:outline-none">${esc(ck.source_text)}</textarea>
+            </div>
+            <div class="space-y-1 md:border-l md:border-zinc-800 md:pl-4">
+              <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-500">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span>Переклад (${esc(ck.status)})</span>
+                  ${noteHtml}
+                  ${qaHtml}
+                </div>
+                <div class="flex items-center gap-3">
+                  <button onclick="retranslateChunk(${ck.id}, this)" class="text-zinc-400 hover:text-white hover:underline">↻ Перекласти</button>
+                  <button onclick="pass3Chunk(${ck.id}, this)" class="text-amber-400 hover:text-amber-300 hover:underline">✨ Pass 3</button>
+                  <button onclick="saveChunk(${ck.id})" class="text-indigo-400 hover:underline">Зберегти</button>
+                </div>
+              </div>
+              <textarea id="ck_${ck.id}" rows="1" ${inlineStyle} oninput="this.dataset.dirty='1'; autoResize(this)" class="w-full resize-none overflow-hidden bg-transparent p-0 ${textStyle} leading-relaxed focus:outline-none">${esc(ck.final_translation || ck.draft_translation || '')}</textarea>
+              ${errHtml}
+            </div>
+            ${imgHtml}
+          </div>
+        `
+      }
+
+      async function loadChunks(projectId, chapterId) {
+        const res = await fetch(`/api/projects/${projectId}/chunks?chapter_id=${chapterId}`)
+        const data = await res.json()
+        chunkList.innerHTML = data.items.map(renderChunkCard).join('')
+        const fit = () => chunkList.querySelectorAll('textarea').forEach(autoResize)
+        requestAnimationFrame(fit)
+        document.fonts?.ready?.then(fit)
+      }
+
+      window.addEventListener('resize', () => {
+        chunkList.querySelectorAll('textarea').forEach(autoResize)
+      })
+
+      function autoResize(el) {
+        el.style.height = 'auto'
+        el.style.height = (el.scrollHeight + 2) + 'px'
+      }
+
+      async function retranslateChunk(chunkId, btn) {
+        btn.disabled = true
+        btn.textContent = '⏳...'
+        try {
+          const srcEl = document.getElementById(`src_${chunkId}`)
+          if (srcEl) {
+            await fetch(`/api/chunks/${chunkId}`, {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ source_text: srcEl.value, status: null }),
+            })
+          }
+          const res = await fetch(`/api/chunks/${chunkId}/retranslate`, { method: 'POST' })
+          if (!res.ok) {
+            const err = await res.json().catch(() => ({}))
+            showStatus(`✕ Помилка перекладу: ${err.detail || res.status}`, false)
+          } else if (currentProjectId && chapterSelect.value) {
+            await loadChunks(currentProjectId, chapterSelect.value)
+          }
+        } finally {
+          btn.disabled = false
+          btn.textContent = '↻ Перекласти'
+          loadUsage()
+        }
+      }
+
+      async function pass3Chunk(chunkId, btn) {
+        btn.disabled = true
+        btn.textContent = '⏳...'
+        try {
+          const res = await fetch(`/api/chunks/${chunkId}/pass3`, { method: 'POST' })
+          if (!res.ok) {
+            const err = await res.json().catch(() => ({}))
+            showStatus(`✕ Pass 3 помилка: ${err.detail || res.status}`, false)
+          } else if (currentProjectId && chapterSelect.value) {
+            await loadChunks(currentProjectId, chapterSelect.value)
+          }
+        } finally {
+          btn.disabled = false
+          btn.textContent = '✨ Pass 3'
+          loadUsage()
+        }
+      }
+
+      async function saveChunk(chunkId) {
+        const srcEl = document.getElementById(`src_${chunkId}`)
+        const ckEl = document.getElementById(`ck_${chunkId}`)
+        const val = ckEl.value
+        const res = await fetch(`/api/chunks/${chunkId}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            source_text: srcEl ? srcEl.value : null,
+            final_translation: val,
+            status: 'approved',
+          }),
+        })
+        if (res.ok) {
+          if (srcEl) delete srcEl.dataset.dirty
+          if (ckEl) delete ckEl.dataset.dirty
+          await refreshSingleChunk(chunkId)
+        }
+      }
+
+      async function deleteChunk(chunkId, btn) {
+        if (!confirm('Видалити цей чанк?')) return
+        if (btn) btn.disabled = true
+        try {
+          const res = await fetch(`/api/chunks/${chunkId}`, { method: 'DELETE' })
+          if (res.ok && currentProjectId && chapterSelect.value) {
+            await loadChunks(currentProjectId, chapterSelect.value)
+            await loadProjects()
+          } else if (!res.ok) {
+            showStatus('✕ Не вдалося видалити чанк', false)
+          }
+        } finally {
+          if (btn) btn.disabled = false
+        }
+      }
+
+      async function deleteChapter(chapterId) {
+        const ch = currentChapters.find(c => c.id === chapterId)
+        const name = ch ? (ch.title_trans || ch.title_orig) : `#${chapterId}`
+        if (!confirm(`Видалити статтю / главу «${name}» разом з усіма її чанками?`)) return
+        const wasChaptersTab = !chaptersPanel.classList.contains('hidden')
+        const res = await fetch(`/api/chapters/${chapterId}`, { method: 'DELETE' })
+        if (!res.ok) {
+          showStatus('✕ Не вдалося видалити статтю', false)
+          return
+        }
+        await loadProjects()
+        if (currentProjectId) {
+          await openProject(currentProjectId)
+          if (wasChaptersTab) {
+            setActiveTab('chapters')
+            renderChaptersPanel()
+          }
+        }
+      }
+
+      async function loadGlossary(projectId) {
+        const res = await fetch(`/api/projects/${projectId}/glossary`)
+        const data = await res.json()
+        const addForm = `
+          <div class="flex flex-wrap items-center gap-2 border-b border-zinc-800 pb-3 text-xs">
+            <input id="glNewOrig" placeholder="Оригінал (напр. roland busch)" class="flex-1 min-w-[160px] rounded border border-zinc-700 bg-zinc-950 px-2 py-1 text-zinc-100" />
+            <input id="glNewTrans" placeholder="Переклад (напр. Роланд Буш)" class="flex-1 min-w-[160px] rounded border border-zinc-700 bg-zinc-950 px-2 py-1 text-zinc-100" />
+            <button onclick="addGlossaryTerm(${projectId})" class="rounded bg-indigo-600 px-3 py-1 font-medium text-white hover:bg-indigo-500">+ Додати</button>
+          </div>
+        `
+        glossaryPanel.innerHTML = addForm + (data.items.length
+          ? data.items.map(g => `
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800 py-2 text-xs">
+              <div class="flex flex-1 flex-wrap items-center gap-2">
+                <span class="font-semibold text-zinc-200">${esc(g.term_orig)}</span>
+                <span class="text-zinc-500">→</span>
+                <input id="gl_${g.id}" value="${esc(g.term_trans)}" class="min-w-[180px] flex-1 rounded border border-zinc-700 bg-zinc-950 px-2 py-1 text-xs text-zinc-100" />
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] text-zinc-400">${esc(g.category)}</span>
+                <button data-action="save-term" data-term-id="${g.id}" data-orig="${esc(g.term_orig)}" data-cat="${esc(g.category)}" class="text-indigo-400 hover:underline">Зберегти</button>
+                <button data-action="del-term" data-term-id="${g.id}" class="text-red-400 hover:underline">✕</button>
+              </div>
+            </div>`).join('')
+          : '<p class="text-xs text-zinc-400">Глосарій порожній. Натисніть «Pass 1: Глосарій» або додайте термін вручну.</p>')
+        glossaryPanel.querySelectorAll('[data-action="save-term"]').forEach(btn => {
+          btn.onclick = () => saveGlossaryTerm(projectId, Number(btn.dataset.termId), btn.dataset.orig, btn.dataset.cat)
+        })
+        glossaryPanel.querySelectorAll('[data-action="del-term"]').forEach(btn => {
+          btn.onclick = () => deleteGlossaryTerm(projectId, Number(btn.dataset.termId))
+        })
+      }
+
+      async function addGlossaryTerm(projectId) {
+        const orig = document.getElementById('glNewOrig').value.trim()
+        const trans = document.getElementById('glNewTrans').value.trim()
+        if (!orig || !trans) return
+        await fetch(`/api/projects/${projectId}/glossary`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ term_orig: orig, term_trans: trans, category: 'term', locked: true }),
+        })
+        await loadGlossary(projectId)
+      }
+
+      async function saveGlossaryTerm(projectId, termId, orig, category) {
+        const val = document.getElementById(`gl_${termId}`).value
+        await fetch(`/api/projects/${projectId}/glossary`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ term_orig: orig, term_trans: val, category, locked: true }),
+        })
+      }
+
+      async function deleteGlossaryTerm(projectId, termId) {
+        await fetch(`/api/glossary/${termId}`, { method: 'DELETE' })
+        await loadGlossary(projectId)
+      }
+
+      let isCreatingProject = false
+      newForm.onsubmit = async (e) => {
+        e.preventDefault()
+        if (isCreatingProject) return
+        isCreatingProject = true
+        const submitBtn = document.getElementById('newSubmitBtn')
+        const formProgress = document.getElementById('formProgress')
+        const formProgressText = document.getElementById('formProgressText')
+        const origLabel = submitBtn ? submitBtn.textContent : 'Створити та нарізати'
+        formError.classList.add('hidden')
+        if (submitBtn) {
+          submitBtn.disabled = true
+          submitBtn.textContent = '⏳ Обробка...'
+        }
+        if (formProgress && formProgressText) {
+          formProgressText.textContent = '⏳ Підготовка та передача файлу...'
+          formProgress.classList.remove('hidden')
+        }
+        try {
+          const fd = new FormData(newForm)
+          const hasFile = Boolean(fd.get('file') && fd.get('file').size > 0)
+          const result = await new Promise((resolve, reject) => {
+            const xhr = new XMLHttpRequest()
+            xhr.open('POST', '/api/projects')
+            xhr.upload.onprogress = (ev) => {
+              if (!formProgressText || !hasFile || !ev.lengthComputable) return
+              const pct = Math.min(100, Math.round((ev.loaded / ev.total) * 100))
+              formProgressText.textContent = pct < 100
+                ? `⏳ Завантаження файлу на NAS: ${pct}%...`
+                : '⏳ Парсинг документа та вирізання ілюстрацій...'
+            }
+            xhr.upload.onload = () => {
+              if (formProgressText) {
+                formProgressText.textContent = '⏳ Парсинг документа та вирізання ілюстрацій...'
+              }
+            }
+            xhr.onload = () => {
+              let data = {}
+              try { data = JSON.parse(xhr.responseText || '{}') } catch {}
+              resolve({ ok: xhr.status >= 200 && xhr.status < 300, status: xhr.status, data })
+            }
+            xhr.onerror = () => reject(new Error('Мережева помилка при відправці проєкту'))
+            xhr.send(fd)
+          })
+          if (!result.ok) {
+            formError.textContent = result.data.detail || `Помилка створення (${result.status})`
+            formError.classList.remove('hidden')
+            return
+          }
+          newModal.classList.add('hidden')
+          newModal.classList.remove('flex')
+          newForm.reset()
+          await loadProjects()
+          await openProject(result.data.id)
+        } catch (err) {
+          formError.textContent = err?.message || 'Помилка створення проєкту'
+          formError.classList.remove('hidden')
+        } finally {
+          isCreatingProject = false
+          if (formProgress) formProgress.classList.add('hidden')
+          if (submitBtn) {
+            submitBtn.disabled = false
+            submitBtn.textContent = origLabel
+          }
+        }
+      }
+
+      loadProjects()
+      const hashMatch = location.hash.match(/^#project=(\d+)$/)
+      if (hashMatch) openProject(Number(hashMatch[1]))
+    </script>
+  </body>
+</html>

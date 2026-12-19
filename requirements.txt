@@ -1,0 +1,13 @@
+fastapi>=0.115.0
+uvicorn[standard]>=0.32.0
+aiosqlite>=0.20.0
+pydantic>=2.9.0
+python-multipart>=0.0.12
+python-dotenv>=1.0.1
+httpx>=0.27.2
+ebooklib>=0.18
+pymupdf>=1.24.0
+pillow>=10.0.0
+beautifulsoup4>=4.12.3
+trafilatura>=1.12.2
+tzdata>=2024.1

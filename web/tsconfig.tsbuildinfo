@@ -1,0 +1,1 @@
+{"root":["./src/i18n.ts","./src/main.ts","./src/vite-env.d.ts","./src/api/client.ts","./src/lib/clipboard.ts","./src/app.vue","./src/components/benchmarkaccordion.vue","./src/components/integrationsview.vue","./src/components/playgroundview.vue","./src/components/routerview.vue","./src/components/vocabview.vue","./src/components/workbenchview.vue"],"version":"5.9.3"}

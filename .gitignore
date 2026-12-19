@@ -1,5 +1,7 @@
 node_modules/
 dist/
+web/node_modules/
+web/dist/
 data/
 .env
 .venv/
@@ -9,3 +11,7 @@ __pycache__/
 *.db
 *.db-wal
 *.db-shm
+docs/audit_part*.md
+docs/lingua_hub_audit_v2.md
+benchmarks/results/
+benchmarks/dataset_de_uk_v1.json
