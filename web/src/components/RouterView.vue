@@ -262,6 +262,83 @@ async function removeWorkingModelRow(p: ProviderItem, idx: number) {
   await patchProvider(p, { selected_models: next })
 }
 
+const editingLimitKey = ref<string | null>(null)
+const limitDraft = ref<{
+  rpm: string
+  tpm: string
+  rpd: string
+  temperature: string
+  max_tokens: string
+  thinking_level: string
+}>({ rpm: '', tpm: '', rpd: '', temperature: '', max_tokens: '', thinking_level: '' })
+
+function modelOverrideSummary(p: ProviderItem, mId: string): string {
+  const ov = (p.limits?.model_overrides && typeof p.limits.model_overrides === 'object')
+    ? p.limits.model_overrides[mId]
+    : null
+  if (!ov || typeof ov !== 'object') return ''
+  const parts: string[] = []
+  if (ov.rpm) parts.push(`${ov.rpm} rpm`)
+  if (ov.tpm) parts.push(`${ov.tpm} tpm`)
+  if (ov.rpd) parts.push(`${ov.rpd} rpd`)
+  if (ov.thinking_level) parts.push(String(ov.thinking_level))
+  return parts.join(' · ')
+}
+
+function toggleModelLimitEditor(p: ProviderItem, mId: string) {
+  const key = `${p.id}::${mId}`
+  if (editingLimitKey.value === key) {
+    editingLimitKey.value = null
+    return
+  }
+  const ov = (p.limits?.model_overrides && typeof p.limits.model_overrides === 'object')
+    ? (p.limits.model_overrides[mId] || {})
+    : {}
+  limitDraft.value = {
+    rpm: ov.rpm !== undefined ? String(ov.rpm) : '',
+    tpm: ov.tpm !== undefined ? String(ov.tpm) : '',
+    rpd: ov.rpd !== undefined ? String(ov.rpd) : '',
+    temperature: ov.temperature !== undefined ? String(ov.temperature) : '',
+    max_tokens: ov.max_tokens !== undefined ? String(ov.max_tokens) : '',
+    thinking_level: ov.thinking_level !== undefined ? String(ov.thinking_level) : '',
+  }
+  editingLimitKey.value = key
+}
+
+async function saveModelLimits(p: ProviderItem, mId: string) {
+  const curLimits = { ...(p.limits || {}) }
+  const curOverrides = { ...(curLimits.model_overrides || {}) }
+  const prev = { ...(curOverrides[mId] || {}) }
+  const d = limitDraft.value
+
+  const setNum = (field: string, raw: string, isFloat = false) => {
+    const t = raw.trim()
+    if (!t) {
+      delete prev[field]
+      return
+    }
+    const n = isFloat ? Number(t) : parseInt(t, 10)
+    if (!Number.isNaN(n) && n >= 0) prev[field] = n
+  }
+
+  setNum('rpm', d.rpm)
+  setNum('tpm', d.tpm)
+  setNum('rpd', d.rpd)
+  setNum('temperature', d.temperature, true)
+  setNum('max_tokens', d.max_tokens)
+  if (d.thinking_level.trim()) {
+    prev.thinking_level = d.thinking_level.trim()
+  } else {
+    delete prev.thinking_level
+  }
+
+  curOverrides[mId] = prev
+  curLimits.model_overrides = curOverrides
+  await patchProvider(p, { limits: curLimits })
+  editingLimitKey.value = null
+  statusBanner.value = `Saved limits for ${mId}`
+}
+
 function makeSlug(text: string): string {
   const cleaned = text.trim().toLowerCase().replace(/[^a-z0-9_-]+/g, '_').replace(/^[_-]+|[_-]+$/g, '')
   return cleaned.length >= 2 ? cleaned.slice(0, 64) : `${newProv.value.kind}_${Date.now().toString().slice(-4)}`
@@ -801,25 +878,81 @@ onUnmounted(() => {
               </button>
             </div>
 
-            <div v-for="(mId, idx) in effectiveSelectedRows(p)" :key="`${p.id}-row-${idx}`" class="flex items-center gap-1.5">
-              <select
-                :value="mId"
-                class="min-w-0 flex-1 rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-[11px] text-zinc-200 focus:border-indigo-500 focus:outline-none"
-                @change="updateSelectedModelRow(p, idx, ($event.target as HTMLSelectElement).value)"
+            <div v-for="(mId, idx) in effectiveSelectedRows(p)" :key="`${p.id}-row-${idx}`" class="space-y-1">
+              <div class="flex items-center gap-1.5">
+                <select
+                  :value="mId"
+                  class="min-w-0 flex-1 rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-[11px] text-zinc-200 focus:border-indigo-500 focus:outline-none"
+                  @change="updateSelectedModelRow(p, idx, ($event.target as HTMLSelectElement).value)"
+                >
+                  <option v-for="opt in discoveredCatalogForProvider(p.id, mId)" :key="opt.id" :value="opt.id">
+                    {{ opt.label }}
+                  </option>
+                </select>
+                <button
+                  type="button"
+                  title="Model limits (RPM / TPM / RPD / Thinking)"
+                  class="shrink-0 rounded-lg border px-2 py-1 text-[11px] transition"
+                  :class="editingLimitKey === `${p.id}::${mId}` ? 'border-indigo-500 bg-indigo-950/60 text-indigo-200' : 'border-zinc-800 text-zinc-400 hover:border-zinc-600 hover:text-zinc-200'"
+                  @click="toggleModelLimitEditor(p, mId)"
+                >
+                  ⚙
+                </button>
+                <button
+                  v-if="effectiveSelectedRows(p).length > 1"
+                  type="button"
+                  :title="t('router.removeModelRow')"
+                  class="rounded-lg border border-zinc-800 px-2 py-1 text-[11px] text-zinc-400 hover:border-rose-500/50 hover:text-rose-400"
+                  @click="removeWorkingModelRow(p, idx)"
+                >
+                  ✕
+                </button>
+              </div>
+              <div v-if="modelOverrideSummary(p, mId) || usage?.daily_llm?.[mId]" class="flex flex-wrap items-center gap-2 px-1 text-[10px] text-zinc-500">
+                <span v-if="modelOverrideSummary(p, mId)">{{ modelOverrideSummary(p, mId) }}</span>
+                <span v-if="usage?.daily_llm?.[mId]" class="text-indigo-300/90">
+                  Today: {{ usage.daily_llm[mId].requests }}<template v-if="p.limits?.model_overrides?.[mId]?.rpd">/{{ p.limits.model_overrides[mId].rpd }}</template>
+                </span>
+              </div>
+              <div
+                v-if="editingLimitKey === `${p.id}::${mId}`"
+                class="grid grid-cols-2 gap-1.5 rounded-lg border border-indigo-500/30 bg-zinc-950 p-2 text-[10px] sm:grid-cols-3"
               >
-                <option v-for="opt in discoveredCatalogForProvider(p.id, mId)" :key="opt.id" :value="opt.id">
-                  {{ opt.label }}
-                </option>
-              </select>
-              <button
-                v-if="effectiveSelectedRows(p).length > 1"
-                type="button"
-                :title="t('router.removeModelRow')"
-                class="rounded-lg border border-zinc-800 px-2 py-1 text-[11px] text-zinc-400 hover:border-rose-500/50 hover:text-rose-400"
-                @click="removeWorkingModelRow(p, idx)"
-              >
-                ✕
-              </button>
+                <label class="space-y-0.5">
+                  <span class="text-zinc-400">RPM</span>
+                  <input v-model="limitDraft.rpm" type="number" min="0" placeholder="15" class="w-full rounded border border-zinc-800 bg-zinc-900 px-1.5 py-1 text-[11px] text-zinc-100" />
+                </label>
+                <label class="space-y-0.5">
+                  <span class="text-zinc-400">TPM</span>
+                  <input v-model="limitDraft.tpm" type="number" min="0" placeholder="14000" class="w-full rounded border border-zinc-800 bg-zinc-900 px-1.5 py-1 text-[11px] text-zinc-100" />
+                </label>
+                <label class="space-y-0.5">
+                  <span class="text-zinc-400">RPD</span>
+                  <input v-model="limitDraft.rpd" type="number" min="0" placeholder="14400" class="w-full rounded border border-zinc-800 bg-zinc-900 px-1.5 py-1 text-[11px] text-zinc-100" />
+                </label>
+                <label class="space-y-0.5">
+                  <span class="text-zinc-400">Temp</span>
+                  <input v-model="limitDraft.temperature" type="number" step="0.05" min="0" max="2" placeholder="0.2" class="w-full rounded border border-zinc-800 bg-zinc-900 px-1.5 py-1 text-[11px] text-zinc-100" />
+                </label>
+                <label class="space-y-0.5">
+                  <span class="text-zinc-400">Max tok</span>
+                  <input v-model="limitDraft.max_tokens" type="number" min="0" placeholder="4096" class="w-full rounded border border-zinc-800 bg-zinc-900 px-1.5 py-1 text-[11px] text-zinc-100" />
+                </label>
+                <label v-if="p.kind === 'gemini'" class="space-y-0.5">
+                  <span class="text-zinc-400">Thinking</span>
+                  <select v-model="limitDraft.thinking_level" class="w-full rounded border border-zinc-800 bg-zinc-900 px-1.5 py-1 text-[11px] text-zinc-100">
+                    <option value="">auto</option>
+                    <option value="minimal">minimal</option>
+                    <option value="low">low</option>
+                    <option value="medium">medium</option>
+                    <option value="high">high</option>
+                  </select>
+                </label>
+                <div class="col-span-2 flex justify-end gap-1.5 pt-1 sm:col-span-3">
+                  <button type="button" class="rounded border border-zinc-700 px-2 py-0.5 text-zinc-300 hover:bg-zinc-800" @click="editingLimitKey = null">Cancel</button>
+                  <button type="button" class="rounded bg-indigo-600 px-2.5 py-0.5 font-medium text-white hover:bg-indigo-500" @click="saveModelLimits(p, mId)">Save</button>
+                </div>
+              </div>
             </div>
           </div>
 
