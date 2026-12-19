@@ -306,37 +306,43 @@ function toggleModelLimitEditor(p: ProviderItem, mId: string) {
 }
 
 async function saveModelLimits(p: ProviderItem, mId: string) {
-  const curLimits = { ...(p.limits || {}) }
-  const curOverrides = { ...(curLimits.model_overrides || {}) }
-  const prev = { ...(curOverrides[mId] || {}) }
-  const d = limitDraft.value
+  errMsg.value = ''
+  try {
+    const curLimits = { ...(p.limits || {}) }
+    const curOverrides = { ...(curLimits.model_overrides || {}) }
+    const prev = { ...(curOverrides[mId] || {}) }
+    const d = limitDraft.value
 
-  const setNum = (field: string, raw: string, isFloat = false) => {
-    const t = raw.trim()
-    if (!t) {
-      delete prev[field]
-      return
+    const setNum = (field: string, raw: string | number | null | undefined, isFloat = false) => {
+      const t = String(raw ?? '').trim()
+      if (!t) {
+        delete prev[field]
+        return
+      }
+      const n = isFloat ? Number(t) : parseInt(t, 10)
+      if (!Number.isNaN(n) && n >= 0) prev[field] = n
     }
-    const n = isFloat ? Number(t) : parseInt(t, 10)
-    if (!Number.isNaN(n) && n >= 0) prev[field] = n
-  }
 
-  setNum('rpm', d.rpm)
-  setNum('tpm', d.tpm)
-  setNum('rpd', d.rpd)
-  setNum('temperature', d.temperature, true)
-  setNum('max_tokens', d.max_tokens)
-  if (d.thinking_level.trim()) {
-    prev.thinking_level = d.thinking_level.trim()
-  } else {
-    delete prev.thinking_level
-  }
+    setNum('rpm', d.rpm)
+    setNum('tpm', d.tpm)
+    setNum('rpd', d.rpd)
+    setNum('temperature', d.temperature, true)
+    setNum('max_tokens', d.max_tokens)
+    const think = String(d.thinking_level ?? '').trim()
+    if (think) {
+      prev.thinking_level = think
+    } else {
+      delete prev.thinking_level
+    }
 
-  curOverrides[mId] = prev
-  curLimits.model_overrides = curOverrides
-  await patchProvider(p, { limits: curLimits })
-  editingLimitKey.value = null
-  statusBanner.value = `Saved limits for ${mId}`
+    curOverrides[mId] = prev
+    curLimits.model_overrides = curOverrides
+    await patchProvider(p, { limits: curLimits })
+    editingLimitKey.value = null
+    statusBanner.value = `Saved limits for ${mId}`
+  } catch (err: any) {
+    errMsg.value = err?.message || 'Failed to save model limits'
+  }
 }
 
 function makeSlug(text: string): string {
